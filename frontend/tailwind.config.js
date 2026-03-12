@@ -12,6 +12,7 @@ export default {
         oatmeal: '#F5F0E1',
         cream: '#FDFBF7',
         'deep-espresso': '#3D2B1F',
+        'milk-blue': '#F0F9FF',
         brand: {
           50: '#f0fdf4',
           100: '#dcfce7',

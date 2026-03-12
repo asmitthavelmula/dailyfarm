@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../app/apiClient'
 import { MilkGlassLoader } from '../components/Loader'
 import { motion, AnimatePresence } from 'framer-motion'
+import ReviewPopUp from '../components/ReviewPopUp'
 
 const statusConfig = {
   pending: { label: 'Pending', cls: 'badge-yellow' },
@@ -18,6 +19,7 @@ export default function MyOrders() {
   const [error, setError] = useState('')
   const [reorderingId, setReorderingId] = useState(null)
   const [tracingOrder, setTracingOrder] = useState(null)
+  const [reviewingOrder, setReviewingOrder] = useState(null)
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -75,7 +77,13 @@ export default function MyOrders() {
 
   return (
     <div className="space-y-12 py-12 parchment-bg texture-grain min-h-screen">
-      <div className="text-center max-w-2xl mx-auto mb-16">
+      <div className="text-center max-w-2xl mx-auto mb-16 relative">
+        <button
+          onClick={() => window.history.back()}
+          className="absolute -left-12 top-0 w-12 h-12 rounded-2xl bg-white border border-deep-espresso/10 flex items-center justify-center text-deep-espresso/40 hover:text-deep-espresso hover:shadow-lg transition-all"
+        >
+          ←
+        </button>
         <h1 className="text-5xl font-bold text-deep-espresso font-display mb-4">The Ledger</h1>
         <p className="text-deep-espresso/50 font-serif italic text-lg">A permanent record of your farm-to-table journey.</p>
         <div className="mt-6 flex justify-center">
@@ -106,7 +114,7 @@ export default function MyOrders() {
               const date = new Date(o.created_at).toLocaleDateString('en-US', {
                 year: 'numeric', month: 'long', day: 'numeric'
               })
-              
+
               return (
                 <motion.div
                   key={o.id}
@@ -121,15 +129,15 @@ export default function MyOrders() {
                     {(o.status === 'completed' || o.status === 'delivered') && (
                       <div className="absolute top-12 right-12 w-24 h-24 border-4 border-emerald-600/20 rounded-full flex items-center justify-center rotate-12 pointer-events-none">
                         <div className="text-[10px] font-bold text-emerald-600/40 uppercase tracking-widest text-center leading-tight">
-                          Verified<br/>Heritage<br/>Quality
+                          Verified<br />Heritage<br />Quality
                         </div>
                       </div>
                     )}
 
                     {/* Decorative Serrated Edge (Bottom) */}
-                    <div className="absolute bottom-0 left-0 right-0 h-2 bg-repeat-x" 
-                         style={{ backgroundImage: 'radial-gradient(circle at 4px 8px, transparent 4px, white 4px)', backgroundSize: '8px 8px' }} />
-                    
+                    <div className="absolute bottom-0 left-0 right-0 h-2 bg-repeat-x"
+                      style={{ backgroundImage: 'radial-gradient(circle at 4px 8px, transparent 4px, white 4px)', backgroundSize: '8px 8px' }} />
+
                     {/* Receipt Header */}
                     <div className="flex justify-between items-start mb-12 pb-8 border-b border-dashed border-deep-espresso/10">
                       <div>
@@ -137,16 +145,39 @@ export default function MyOrders() {
                         <p className="text-2xl font-bold text-deep-espresso font-display">Ref. #{o.id}</p>
                         <p className="text-xs font-serif text-deep-espresso/40 mt-1 italic">Recorded on {date}</p>
                       </div>
-                      <div className="text-right z-10">
+                      <div className="flex flex-col items-end gap-3 z-10">
                         <span className={`inline-block px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest ${sc.cls} border border-deep-espresso/10 shadow-sm`}>
                           {sc.label}
                         </span>
+                        {(o.status === 'completed' || o.status === 'delivered') && (
+                          <button
+                            onClick={() => {
+                              const firstItem = o.items?.[0]?.product?.name || 'Order #' + o.id;
+                              setReviewingOrder({ id: o.id, name: firstItem });
+                            }}
+                            className="text-[10px] font-bold text-green-600 uppercase tracking-widest bg-green-50 px-3 py-1.5 rounded-lg border border-green-100 hover:bg-green-100 transition-colors"
+                          >
+                            Leave Review
+                          </button>
+                        )}
                       </div>
                     </div>
 
                     {/* Receipt Body */}
-                    <div className="space-y-8 mb-12">
-                      <div className="flex justify-between items-end">
+                    <div className="space-y-4 mb-12">
+                      {o.items?.map((item, idx) => (
+                        <div key={idx} className="flex justify-between items-start border-b border-deep-espresso/5 pb-3">
+                          <div>
+                            <p className="text-sm font-bold text-deep-espresso leading-tight">{item.product?.name}</p>
+                            <p className="text-[10px] font-bold uppercase tracking-widest text-deep-espresso/50 mt-1">
+                              {item.plan_type === 'one_time' ? 'Single' : item.plan_type} • Qty: {item.quantity}
+                            </p>
+                          </div>
+                          <p className="text-sm font-bold text-deep-espresso">₹{item.total_price}</p>
+                        </div>
+                      ))}
+
+                      <div className="flex justify-between items-end pt-4">
                         <div className="flex-grow border-b border-dotted border-deep-espresso/20 mr-4 h-6" />
                         <div className="text-right">
                           <p className="text-[10px] font-bold text-deep-espresso/30 uppercase tracking-widest mb-1">Settlement Amount</p>
@@ -164,8 +195,8 @@ export default function MyOrders() {
                         <span className="text-base">{tracingOrder === o.id ? '📍' : '🗺️'}</span>
                         <span>{tracingOrder === o.id ? 'Hide Journey' : 'Trace Your Milk'}</span>
                       </button>
-                      
-                      <Link 
+
+                      <Link
                         to={`/dashboard/orders/${o.id}`}
                         className="flex-grow md:flex-none text-center px-6 py-3 border border-deep-espresso/10 text-deep-espresso/60 text-[10px] font-bold uppercase tracking-widest hover:text-deep-espresso transition-colors rounded-xl"
                       >
@@ -184,7 +215,7 @@ export default function MyOrders() {
                     {/* Stylized Journey Map (Conditional) */}
                     <AnimatePresence>
                       {tracingOrder === o.id && (
-                        <motion.div 
+                        <motion.div
                           initial={{ height: 0, opacity: 0 }}
                           animate={{ height: 'auto', opacity: 1 }}
                           exit={{ height: 0, opacity: 0 }}
@@ -192,32 +223,32 @@ export default function MyOrders() {
                         >
                           <div className="mt-12 p-8 bg-oatmeal/30 rounded-3xl border border-deep-espresso/5 relative overflow-hidden">
                             {/* Animated Background Pulse */}
-                            <motion.div 
+                            <motion.div
                               className="absolute inset-0 bg-emerald-500/5"
                               animate={{ opacity: [0, 1, 0] }}
                               transition={{ duration: 2, repeat: Infinity }}
                             />
 
                             <h4 className="relative z-10 text-[10px] font-bold uppercase tracking-[0.2em] text-deep-espresso/40 mb-8 text-center">The Journey Map</h4>
-                            
+
                             <div className="relative z-10 flex justify-between items-center max-w-md mx-auto h-32">
                               {/* Journey Line with Animated Progress */}
                               <div className="absolute left-0 right-0 top-1/2 -translate-y-1/2 h-[2px] bg-dashed border-t-2 border-dashed border-deep-espresso/10 z-0" />
-                              <motion.div 
+                              <motion.div
                                 className="absolute left-0 top-1/2 -translate-y-1/2 h-[2px] bg-emerald-500 z-0"
                                 initial={{ width: "0%" }}
                                 animate={{ width: "100%" }}
                                 transition={{ duration: 3, ease: "easeInOut" }}
                               />
-                              
+
                               {/* Points */}
                               {[
                                 { label: 'The Estate', icon: '🚜', sub: 'Harvested 4:00 AM' },
                                 { label: 'The Hub', icon: '🥛', sub: 'Processed 5:30 AM' },
                                 { label: 'Your Home', icon: '🏡', sub: 'Arrived 6:45 AM' }
                               ].map((point, idx) => (
-                                <motion.div 
-                                  key={idx} 
+                                <motion.div
+                                  key={idx}
                                   className="relative z-10 flex flex-col items-center"
                                   initial={{ scale: 0, opacity: 0 }}
                                   animate={{ scale: 1, opacity: 1 }}
@@ -249,6 +280,13 @@ export default function MyOrders() {
           </div>
         )}
       </div>
+
+      <ReviewPopUp
+        isOpen={!!reviewingOrder}
+        onClose={() => setReviewingOrder(null)}
+        productName={reviewingOrder?.name}
+        orderId={reviewingOrder?.id}
+      />
     </div>
   )
 }

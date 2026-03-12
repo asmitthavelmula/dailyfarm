@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../app/apiClient'
+import { API_BASE_URL } from '../app/env'
 import { useAppDispatch, useAppSelector } from '../app/hooks'
 import { setServerCart, setGuestItems } from '../features/cart/cartSlice'
 
@@ -9,6 +10,13 @@ const planLabel = {
   monthly: 'Monthly',
   quarterly: 'Quarterly',
   yearly: 'Yearly',
+}
+
+const getFullUrl = (url) => {
+  if (!url) return null
+  if (url.startsWith('http')) return url
+  const cleanUrl = url.startsWith('/') ? url : `/${url}`
+  return `${API_BASE_URL}${cleanUrl}`
 }
 
 export default function CartPage() {
@@ -53,7 +61,8 @@ export default function CartPage() {
               ? snap?.quarterly_price
               : snap?.yearly_price,
       )
-      return sum + (Number.isNaN(price) ? 0 : price) * (i.quantity || 0)
+      const duration = plan === 'one_time' ? 1 : plan === 'monthly' ? 30 : plan === 'quarterly' ? 90 : plan === 'yearly' ? 365 : 1
+      return sum + (Number.isNaN(price) ? 0 : price) * (i.quantity || 0) * duration
     }, 0)
   }, [guestItems])
 
@@ -136,21 +145,28 @@ export default function CartPage() {
   )
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8 py-10 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto">
+      <div className="flex items-center gap-6">
+        <button
+          onClick={() => window.history.back()}
+          className="w-12 h-12 rounded-2xl bg-white border border-slate-100 flex items-center justify-center text-slate-400 hover:text-slate-900 hover:shadow-lg transition-all"
+        >
+          ←
+        </button>
+        <div>
+          <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">Your Cart</h1>
+          <p className="mt-0.5 text-sm text-slate-500">Review your items and proceed to checkout.</p>
+        </div>
+      </div>
+
       <div className="card overflow-hidden">
-        {/* Header */}
-        <div className="card-header">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <h1 className="text-xl font-extrabold tracking-tight text-slate-900">🛒 Your Cart</h1>
-              <p className="mt-0.5 text-sm text-slate-500">Review your items and proceed to checkout.</p>
-            </div>
-          </div>
+        {/* Previous Header was partially redundant, cleaning up */}
+        <div className="card-header border-none pb-0">
           {error ? (
-            <p className="mt-2 rounded-xl bg-rose-50 px-4 py-2 text-sm font-medium text-rose-600">{error}</p>
+            <p className="rounded-xl bg-rose-50 px-4 py-2 text-sm font-medium text-rose-600">{error}</p>
           ) : null}
-          {loading ? (
-            <div className="mt-3 flex items-center gap-2 text-sm text-slate-500">
+          {loading && !error ? (
+            <div className="flex items-center gap-2 text-sm text-slate-500">
               <div className="h-4 w-4 animate-spin rounded-full border-2 border-green-200 border-t-green-600" />
               Loading cart…
             </div>
@@ -179,13 +195,15 @@ export default function CartPage() {
                             : snap?.yearly_price
                     )
                     const u = Number.isNaN(unit) ? 0 : unit
+                    const duration = plan === 'one_time' ? 1 : plan === 'monthly' ? 30 : plan === 'quarterly' ? 90 : plan === 'yearly' ? 365 : 1
+
                     return (
                       <CartItemRow
                         key={`${it.product_id}-${it.plan_type}`}
-                        image={snap?.image_url}
+                        image={getFullUrl(snap?.image_url)}
                         name={snap?.name || `Product #${it.product_id}`}
                         plan={it.plan_type}
-                        lineTotal={u * (it.quantity || 0)}
+                        lineTotal={u * (it.quantity || 0) * duration}
                         quantity={it.quantity}
                         onQtyChange={(v) => updateGuestQty(idx, v)}
                         onRemove={() => removeGuest(idx)}
@@ -215,7 +233,7 @@ export default function CartPage() {
                   {serverCart.items.map((it) => (
                     <CartItemRow
                       key={it.id}
-                      image={it.product?.image_url || it.product?.image}
+                      image={getFullUrl(it.product?.image_url || it.product?.image)}
                       name={it.product?.name}
                       plan={it.plan_type}
                       unitPrice={it.price_at_time}
@@ -225,7 +243,6 @@ export default function CartPage() {
                       onRemove={() => removeServerItem(it.id)}
                     />
                   ))}
-
                   <div className="flex items-center justify-between rounded-2xl bg-green-50 px-5 py-4">
                     <p className="text-sm font-semibold text-slate-700">Total</p>
                     <p className="text-xl font-extrabold text-green-700">₹{serverCart.total_price}</p>
@@ -243,7 +260,7 @@ export default function CartPage() {
                 type="button"
                 onClick={onCheckout}
                 disabled={!serverCart?.items?.length}
-                className="btn-primary w-full py-3 text-base disabled:opacity-60"
+                className="btn-primary w-full py-3 text-base disabled:bg-slate-200 disabled:text-slate-500 disabled:shadow-none disabled:opacity-100 disabled:cursor-not-allowed"
               >
                 Proceed to Checkout →
               </button>
@@ -251,6 +268,6 @@ export default function CartPage() {
           )}
         </div>
       </div>
-    </div>
+    </div >
   )
 }

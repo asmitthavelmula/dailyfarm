@@ -25,6 +25,7 @@ export default function CheckoutPage() {
   const [loading, setLoading] = useState(true)
   const [paying, setPaying] = useState(false)
   const [error, setError] = useState('')
+  const [paymentMethod, setPaymentMethod] = useState('online')
 
   const load = async () => {
     setLoading(true)
@@ -89,10 +90,14 @@ export default function CheckoutPage() {
       return
     }
 
-    setShowPaymentModal(true)
+    if (paymentMethod === 'cod') {
+      doPayment(true, 'cash_on_delivery')
+    } else {
+      setShowPaymentModal(true)
+    }
   }
 
-  const doPayment = async (success) => {
+  const doPayment = async (success, method = 'online') => {
     setPaying(true)
     setError('')
 
@@ -115,17 +120,19 @@ export default function CheckoutPage() {
 
       const paymentRes = await api.post('/api/payments/create/', {
         order_id: order?.id,
-        payment_method: 'cash_on_delivery',
+        payment_method: method,
       })
 
-      await api.post('/api/payments/verify/', {
-        payment_id: paymentRes.data?.id,
-        transaction_id: paymentRes.data?.transaction_id,
-        status: success ? 'completed' : 'failed',
-      })
+      if (method === 'online') {
+        await api.post('/api/payments/verify/', {
+          payment_id: paymentRes.data?.id,
+          transaction_id: paymentRes.data?.transaction_id,
+          status: success ? 'completed' : 'failed',
+        })
+      }
 
       setShowPaymentModal(false)
-      if (success) {
+      if (success || method === 'cod') {
         setShowSuccess(true)
       } else {
         navigate('/dashboard/orders')
@@ -151,14 +158,25 @@ export default function CheckoutPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="card overflow-hidden">
-        {/* Header */}
-        <div className="card-header">
-          <h1 className="text-xl font-extrabold tracking-tight text-slate-900">Checkout</h1>
-          <p className="mt-0.5 text-sm text-slate-500">Select a delivery address and confirm your payment.</p>
+    <div className="space-y-8 py-10 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+      <div className="flex items-center gap-6">
+        <button
+          onClick={() => window.history.back()}
+          className="w-12 h-12 rounded-2xl bg-white border border-slate-100 flex items-center justify-center text-slate-400 hover:text-slate-900 hover:shadow-lg transition-all"
+        >
+          ←
+        </button>
+        <div>
+          <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">Checkout</h1>
+          <p className="mt-0.5 text-sm text-slate-500">Secure your heritage delivery</p>
+        </div>
+      </div>
+
+      <div className="card overflow-hidden mt-8">
+        {/* Previous Header was partially redundant, cleaning up */}
+        <div className="card-header border-none pb-0">
           {error ? (
-            <p className="mt-3 rounded-xl bg-rose-50 px-4 py-2.5 text-sm font-medium text-rose-600">{error}</p>
+            <p className="rounded-xl bg-rose-50 px-4 py-2.5 text-sm font-medium text-rose-600">{error}</p>
           ) : null}
         </div>
 
@@ -177,8 +195,8 @@ export default function CheckoutPage() {
                     <label
                       key={a.id}
                       className={`flex cursor-pointer gap-3 rounded-2xl border-2 p-4 text-sm transition-all duration-200 ${String(selectedAddressId) === String(a.id)
-                          ? 'border-green-400 bg-green-50'
-                          : 'border-slate-200 bg-white hover:border-green-200 hover:bg-green-50/40'
+                        ? 'border-green-400 bg-green-50'
+                        : 'border-slate-200 bg-white hover:border-green-200 hover:bg-green-50/40'
                         }`}
                     >
                       <input
@@ -238,9 +256,9 @@ export default function CheckoutPage() {
                   {cart?.items?.map((it) => (
                     <div key={it.id} className="flex items-start gap-4 pb-4 border-b border-green-100/50 last:border-0 last:pb-0">
                       <div className="h-16 w-16 rounded-xl bg-white overflow-hidden flex-shrink-0 shadow-sm">
-                        <img 
-                          src={it.product?.image_url || it.product?.image} 
-                          alt={it.product?.name} 
+                        <img
+                          src={it.product?.image_url || it.product?.image}
+                          alt={it.product?.name}
                           className="h-full w-full object-cover"
                         />
                       </div>
@@ -262,7 +280,7 @@ export default function CheckoutPage() {
                     <span className="text-slate-600">Subtotal</span>
                     <span className="font-bold text-slate-900">₹{cart?.total_price || 0}</span>
                   </div>
-                  
+
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <span className="text-slate-600">Handling Charges</span>
@@ -281,6 +299,30 @@ export default function CheckoutPage() {
                       ₹{(Number(cart?.total_price) || 0) + (Number(cart?.total_price) < 100 ? 50 : 0)}
                     </span>
                   </div>
+                </div>
+
+                <div className="mt-8 space-y-3">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Payment Method</h3>
+                  <label className={`flex cursor-pointer items-center justify-between gap-3 rounded-2xl border-2 p-4 transition-all duration-200 ${paymentMethod === 'online' ? 'border-green-400 bg-green-50' : 'border-slate-200 bg-white hover:border-green-200'}`}>
+                    <div className="flex items-center gap-3">
+                      <input type="radio" value="online" checked={paymentMethod === 'online'} onChange={() => setPaymentMethod('online')} className="accent-green-600 w-4 h-4" />
+                      <div>
+                        <div className="font-bold text-slate-900">Pay Online</div>
+                        <div className="text-xs text-slate-500">UPI, Credit/Debit Card, Netbanking</div>
+                      </div>
+                    </div>
+                    <span className="text-2xl">📱</span>
+                  </label>
+                  <label className={`flex cursor-pointer items-center justify-between gap-3 rounded-2xl border-2 p-4 transition-all duration-200 ${paymentMethod === 'cod' ? 'border-green-400 bg-green-50' : 'border-slate-200 bg-white hover:border-green-200'}`}>
+                    <div className="flex items-center gap-3">
+                      <input type="radio" value="cod" checked={paymentMethod === 'cod'} onChange={() => setPaymentMethod('cod')} className="accent-green-600 w-4 h-4" />
+                      <div>
+                        <div className="font-bold text-slate-900">Cash on Delivery</div>
+                        <div className="text-xs text-slate-500">Pay when your farm-fresh milk arrives</div>
+                      </div>
+                    </div>
+                    <span className="text-2xl">💵</span>
+                  </label>
                 </div>
 
                 <button

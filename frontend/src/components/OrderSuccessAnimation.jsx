@@ -10,11 +10,11 @@ export default function OrderSuccessAnimation({ onComplete }) {
           <motion.div
             key={i}
             className="absolute text-4xl opacity-10"
-            initial={{ 
-              x: Math.random() * window.innerWidth, 
-              y: window.innerHeight + 100 
+            initial={{
+              x: Math.random() * window.innerWidth,
+              y: window.innerHeight + 100
             }}
-            animate={{ 
+            animate={{
               y: -100,
               rotate: 360
             }}
@@ -38,10 +38,10 @@ export default function OrderSuccessAnimation({ onComplete }) {
           transition={{ type: "spring", stiffness: 260, damping: 20, delay: 0.2 }}
           className="w-32 h-32 rounded-full bg-emerald-500 flex items-center justify-center mx-auto mb-10 shadow-[0_0_50px_rgba(16,185,129,0.3)]"
         >
-          <motion.svg 
-            className="w-16 h-16 text-white" 
-            fill="none" 
-            viewBox="0 0 24 24" 
+          <motion.svg
+            className="w-16 h-16 text-white"
+            fill="none"
+            viewBox="0 0 24 24"
             stroke="currentColor"
             initial={{ pathLength: 0 }}
             animate={{ pathLength: 1 }}
@@ -51,7 +51,7 @@ export default function OrderSuccessAnimation({ onComplete }) {
           </motion.svg>
         </motion.div>
 
-        <motion.h1 
+        <motion.h1
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 1.2 }}
@@ -60,14 +60,28 @@ export default function OrderSuccessAnimation({ onComplete }) {
           The Harvest is Yours
         </motion.h1>
 
-        <motion.p 
+        <motion.p
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 1.4 }}
-          className="text-xl text-cream/60 font-serif italic mb-12 leading-relaxed"
+          className="text-xl text-cream/60 font-serif italic mb-10 leading-relaxed"
         >
           "Your order has been recorded in our heritage ledger. Fresh dairy will be at your doorstep by tomorrow morning."
         </motion.p>
+
+        {/* E-Bill Notification Toast */}
+        <motion.div
+          initial={{ opacity: 0, scale: 0.9, y: 20 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          transition={{ delay: 2.0 }}
+          className="bg-white/10 border border-white/20 backdrop-blur-md text-white rounded-2xl py-4 px-6 mb-12 inline-flex items-center gap-4 shadow-2xl"
+        >
+          <div className="text-3xl bg-white/20 p-2 rounded-xl">📱</div>
+          <div className="text-left">
+            <p className="text-sm font-extrabold tracking-wide uppercase">E-Bill Dispatched</p>
+            <p className="text-xs text-white/80 mt-0.5">You will receive your detailed bill on your registered mobile number shortly.</p>
+          </div>
+        </motion.div>
 
         <motion.button
           initial={{ opacity: 0 }}

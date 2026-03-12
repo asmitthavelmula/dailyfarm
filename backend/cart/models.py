@@ -48,7 +48,14 @@ class CartItem(models.Model):
         return f"{self.quantity}x {self.product.name} ({self.plan_type}) in {self.cart.user.username}'s cart"
     
     def get_total_price(self):
-        return self.quantity * self.price_at_time
+        duration_map = {
+            'one_time': 1,
+            'monthly': 30,
+            'quarterly': 90,
+            'yearly': 365,
+        }
+        duration = duration_map.get(self.plan_type, 1)
+        return self.quantity * self.price_at_time * duration
     
     def save(self, *args, **kwargs):
         if not self.price_at_time:
